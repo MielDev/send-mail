@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Envoi de Mail Promotionnel</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+            width: 100%;
+            max-width: 800px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        h1 {
+            color: #2d3748;
+            margin-bottom: 2rem;
+            text-align: center;
+            font-size: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            to {
+                opacity: 1;
+            }
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2);
+            outline: none;
+        }
+
+        #htmlTemplate {
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        .file-upload {
+            border: 2px dashed #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: #4299e1;
+            background: #f7fafc;
+        }
+
+        .file-upload i {
+            font-size: 2rem;
+            color: #4299e1;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background: #4299e1;
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            display: none;
+        }
+
+        .status.success {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+
+        .status.error {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .loading {
+            display: none;
+            margin: 1rem auto;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #4299e1;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Nouveaux styles pour la progression */
+        .progress-container {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 8px;
+            background: #f7fafc;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #4299e1;
+            transition: width 0.3s ease;
+        }
+
+        .email-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            color: #2d3748;
+        }
+
+        .current-email {
+            font-size: 0.9rem;
+            color: #718096;
+            margin-top: 0.5rem;
+            word-break: break-all;
+        }
+
+        .stats-container {
+            text-align: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f7fafc;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .stats-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2d3748;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1><i class="fas fa-paper-plane"></i> Envoi de Mail Promotionnel</h1>
+
+        <!-- Nouveau bouton pour l'envoi par Gmail -->
+        <div class="form-group" style="animation-delay: 0.6s; text-align: center;">
+            <a href="indexgmail.html" style="text-decoration: none;">
+                <button type="button" id="sendGmail" class="btn">
+                    <i class="fas fa-envelope"></i> Envoi de mail par Gmail
+                </button>
+            </a>
+        </div>
+
+        <!-- Stats Container -->
+        <div class="stats-container" id="statsContainer">
+            <i class="fas fa-envelope"></i>
+            <div class="stats-number" id="totalEmails">0</div>
+            <div>Emails détectés</div>
+        </div>
+
+
+        <form id="emailForm">
+            <div class="form-group" style="animation-delay: 0.1s;">
+                <label for="htmlTemplate">Template HTML du mail</label>
+                <textarea id="htmlTemplate" class="form-control"
+                    placeholder="Collez ici votre template HTML..."></textarea>
+            </div>
+
+            <div class="form-group" style="animation-delay: 0.2s;">
+                <label for="pdfFile">Fichier PDF des adresses</label>
+                <div class="file-upload" id="dropZone">
+                    <i class="fas fa-file-pdf"></i>
+                    <p>Glissez votre fichier PDF ici ou cliquez pour sélectionner</p>
+                    <input type="file" id="pdfFile" accept=".pdf" style="display: none;">
+                </div>
+            </div>
+
+            <div class="form-group" style="animation-delay: 0.3s;">
+                <label>Configuration SMTP</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <input type="text" id="smtpHost" class="form-control" placeholder="SMTP Host">
+                    <input type="number" id="smtpPort" class="form-control" placeholder="SMTP Port">
+                </div>
+            </div>
+
+            <div class="form-group" style="animation-delay: 0.4s;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <input type="text" id="smtpUser" class="form-control" placeholder="Nom d'utilisateur SMTP">
+                    <input type="password" id="smtpPassword" class="form-control" placeholder="Mot de passe SMTP">
+                </div>
+            </div>
+
+            <div class="form-group" style="animation-delay: 0.5s;">
+                <button type="button" id="sendEmails" class="btn">
+                    <i class="fas fa-envelope"></i> Envoyer les mails
+                </button>
+            </div>
+
+            <!-- Conteneur de progression -->
+            <div class="progress-container" id="progressContainer">
+                <div class="email-stats">
+                    <span>Progression :</span>
+                    <span><span id="emailsSent">0</span>/<span id="emailsTotal">0</span></span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="current-email" id="currentEmail"></div>
+            </div>
+        </form>
+
+        <div class="loading"></div>
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        // Drag and drop functionality
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('pdfFile');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#4299e1';
+                dropZone.style.background = '#f7fafc';
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.style.borderColor = '#e2e8f0';
+                dropZone.style.background = 'white';
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'application/pdf') {
+                fileInput.files = e.dataTransfer.files;
+                dropZone.querySelector('p').textContent = `Fichier sélectionné: ${file.name}`;
+            }
+        });
+
+
+        // Fonction pour compter les emails
+        async function countEmails(file) {
+            const formData = new FormData();
+            formData.append('pdfFile', file);
+
+            try {
+                const response = await fetch('http://localhost:3000/count-emails', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('statsContainer').style.display = 'block';
+                    document.getElementById('totalEmails').textContent = data.emailCount;
+                    document.getElementById('emailsTotal').textContent = data.emailCount;
+                }
+            } catch (error) {
+                console.error('Erreur lors du comptage des emails:', error);
+                showStatus('Erreur lors de la lecture du fichier', 'error');
+            }
+        }
+
+        // Mise à jour de l'événement de changement de fichier
+        fileInput.addEventListener('change', async () => {
+            if (fileInput.files[0]) {
+                dropZone.querySelector('p').textContent = `Fichier sélectionné: ${fileInput.files[0].name}`;
+                await countEmails(fileInput.files[0]);
+            }
+        });
+
+        // Mise à jour de l'événement d'envoi
+        document.getElementById('sendEmails').addEventListener('click', async () => {
+            const button = document.getElementById('sendEmails');
+            const progressContainer = document.getElementById('progressContainer');
+            const htmlTemplate = document.getElementById('htmlTemplate').value;
+            const pdfFile = document.getElementById('pdfFile').files[0];
+            const smtpHost = document.getElementById('smtpHost').value;
+            const smtpPort = document.getElementById('smtpPort').value;
+            const smtpUser = document.getElementById('smtpUser').value;
+            const smtpPassword = document.getElementById('smtpPassword').value;
+
+            if (!htmlTemplate || !pdfFile || !smtpHost || !smtpPort || !smtpUser || !smtpPassword) {
+                showStatus('Veuillez remplir tous les champs.', 'error');
+                return;
+            }
+
+            button.disabled = true;
+            progressContainer.style.display = 'block';
+
+            // Démarrer l'écoute de la progression
+            const eventSource = new EventSource('http://localhost:3000/send-emails-progress');
+
+            eventSource.onmessage = (event) => {
+                const progress = JSON.parse(event.data);
+                const progressFill = document.getElementById('progressFill');
+                const emailsSent = document.getElementById('emailsSent');
+                const currentEmail = document.getElementById('currentEmail');
+
+                progressFill.style.width = `${progress.percentage}%`;
+                emailsSent.textContent = progress.sent;
+                currentEmail.textContent = `Envoi en cours : ${progress.currentEmail}`;
+
+                if (progress.sent === progress.total) {
+                    eventSource.close();
+                    showStatus('Tous les emails ont été envoyés avec succès!', 'success');
+                }
+            };
+
+            eventSource.onerror = () => {
+                eventSource.close();
+                showStatus('Erreur lors du suivi de la progression', 'error');
+            };
+
+            // Envoi des emails
+            const formData = new FormData();
+            formData.append('htmlTemplate', htmlTemplate);
+            formData.append('pdfFile', pdfFile);
+            formData.append('smtpHost', smtpHost);
+            formData.append('smtpPort', smtpPort);
+            formData.append('smtpUser', smtpUser);
+            formData.append('smtpPassword', smtpPassword);
+
+            try {
+                const response = await fetch('http://localhost:3000/send-emails', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                if (!result.success) {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('Erreur lors de l\'envoi des mails :', error);
+                showStatus('Une erreur s\'est produite lors de l\'envoi des mails.', 'error');
+                eventSource.close();
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+
+            if (type === 'success') {
+                status.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`;
+            } else {
+                status.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+            }
+
+            status.style.animation = 'none';
+            status.offsetHeight; // Trigger reflow
+            status.style.animation = 'fadeIn 0.5s ease-out';
+        }
+    </script>
+</body>
+
+</html>

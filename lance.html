@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vous avez un nouveau message non lu</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            background: #ff4081;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .content h2 {
+            color: #ff4081;
+            text-align: center;
+        }
+
+        .content p {
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+
+        .message-item {
+            background: #f9f9f9;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            border: 1px solid #ddd;
+        }
+
+        .message-content {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .cta-button {
+            display: block;
+            text-decoration: none;
+            background: #ff4081;
+            color: white;
+            font-size: 18px;
+            padding: 15px 30px;
+            border-radius: 5px;
+            margin: 20px auto;
+            text-align: center;
+            max-width: 250px;
+            transition: transform 0.3s;
+        }
+
+        .cta-button:hover {
+            transform: scale(1.05);
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            background-color: #f9f9f9;
+            padding: 15px;
+        }
+
+        .footer a {
+            color: #ff4081;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="email-container">
+        <div class="header">
+            <h1>Vous avez un nouveau message non lu ! 📬</h1>
+        </div>
+        <div class="content">
+            <h2>Bonsoir,</h2>
+            <p>Vous avez reçu un nouveau message sur rencontremagique.com. Voici le message :</p>
+
+            <div class="message-item">
+                <div class="message-content">"Salut, je t'ai reçue comme suggestion d'amis. Ça te dit de ..."
+                </div>
+            </div>
+
+            <p>Connectez-vous dès maintenant pour lire et répondre à votre message !</p>
+
+            <a href="https://rencontremagique.com/chat" class="cta-button">Lire mon message 📬</a>
+        </div>
+        <div class="footer">
+            <p>Email envoyé par rencontremagique.com</p>
+            <p><a href="#">Se désabonner</a> | <a href="https://rencontremagique.com">Visitez notre site</a></p>
+        </div>
+    </div>
+</body>
+
+</html>
