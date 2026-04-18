@@ -347,7 +347,7 @@
             formData.append('pdfFile', file);
 
             try {
-                const response = await fetch('http://localhost:3000/count-emails', {
+                const response = await fetch('http://localhost:3056/count-emails', {
                     method: 'POST',
                     body: formData
                 });
@@ -392,7 +392,7 @@
             progressContainer.style.display = 'block';
 
             // Démarrer l'écoute de la progression
-            const eventSource = new EventSource('http://localhost:3000/send-emails-progress');
+            const eventSource = new EventSource('http://localhost:3056/send-emails-progress');
 
             eventSource.onmessage = (event) => {
                 const progress = JSON.parse(event.data);
@@ -425,7 +425,7 @@
             formData.append('smtpPassword', smtpPassword);
 
             try {
-                const response = await fetch('http://localhost:3000/send-emails', {
+                const response = await fetch('http://localhost:3056/send-emails', {
                     method: 'POST',
                     body: formData
                 });

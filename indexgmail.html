@@ -51,10 +51,18 @@
             </div>
 
             <div class="relative">
+                <label for="emailSubject" class="block text-gray-700 mb-2">Objet de l'e-mail</label>
+                <input type="text" id="emailSubject"
+                    class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Objet de l'e-mail" required>
+                <div class="error-message text-red-500 text-sm mt-1"></div>
+            </div>
+
+            <div class="relative">
                 <label for="htmlContent" class="block text-gray-700 mb-2">Message HTML</label>
                 <textarea id="htmlContent" rows="10"
                     class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Collez ici votre message HTML"></textarea>
+                    placeholder="Collez ici votre message HTML" required></textarea>
                 <div class="error-message text-red-500 text-sm mt-1"></div>
             </div>
 
@@ -117,14 +125,14 @@
                 formData.append('pdfFile', file);
 
                 try {
-                    const response = await fetch('http://localhost:3055/count-emails', {
+                    const response = await fetch('http://localhost:3056/count-emails', {
                         method: 'POST',
                         body: formData
                     });
 
                     const result = await response.json();
                     document.getElementById('emailCount').classList.remove('hidden');
-                    document.getElementById('emailCountNumber').textContent = result.count;
+                    document.getElementById('emailCountNumber').textContent = result.emailCount;
                 } catch (error) {
                     showError('pdfFile', "Erreur lors de l'analyse du fichier PDF");
                 }
@@ -138,6 +146,7 @@
 
             const senderEmail = document.getElementById('senderEmail').value;
             const senderPassword = document.getElementById('senderPassword').value;
+            const emailSubject = document.getElementById('emailSubject').value;
             const htmlContent = document.getElementById('htmlContent').value;
             const pdfFile = document.getElementById('pdfFile').files[0];
 
@@ -151,6 +160,10 @@
                 showError('senderPassword', 'Le mot de passe est requis');
                 hasError = true;
             }
+            if (!emailSubject) {
+                showError('emailSubject', "L'objet de l'e-mail est requis");
+                hasError = true;
+            }
             if (!htmlContent) {
                 showError('htmlContent', 'Le contenu HTML est requis');
                 hasError = true;
@@ -162,57 +175,105 @@
 
             if (hasError) return;
 
-            // Préparation de l'envoi
-            const formData = new FormData();
-            formData.append('senderEmail', senderEmail);
-            formData.append('senderPassword', senderPassword);
-            formData.append('htmlContent', htmlContent);
-            formData.append('pdfFile', pdfFile);
-
-            // Affichage de la barre de progression
+            // Afficher le chargement
             const progressContainer = document.getElementById('progressContainer');
             const progressBar = document.getElementById('progressBar');
             const progressText = document.getElementById('progressText');
             const statusDiv = document.getElementById('status');
+            const sendButton = document.getElementById('sendEmails');
 
+            // Désactiver le bouton pendant l'envoi
+            sendButton.disabled = true;
+            sendButton.classList.add('opacity-50', 'cursor-not-allowed');
+
+            // Afficher la progression
             progressContainer.classList.remove('hidden');
-            statusDiv.textContent = '';
+            statusDiv.textContent = 'Préparation de l\'envoi...';
+            statusDiv.className = 'text-blue-600';
 
             try {
-                const response = await fetch('http://localhost:3055/send-emails', {
-                    method: 'POST',
-                    body: formData
-                });
+                // Préparation de l'envoi
+                const formData = new FormData();
+                formData.append('senderEmail', senderEmail);
+                formData.append('senderPassword', senderPassword);
+                formData.append('htmlContent', htmlContent);
+                formData.append('pdfFile', pdfFile);
+                formData.append('smtpHost', 'smtp.gmail.com');
+                formData.append('smtpPort', '587');
+                formData.append('smtpUser', senderEmail);
+                formData.append('smtpPassword', senderPassword);
+                formData.append('emailSubject', emailSubject);
+                formData.append('htmlTemplate', htmlContent);
 
-                const result = await response.json();
+                // Configuration de l'événement de progression
+                const eventSource = new EventSource('http://localhost:3056/send-emails-progress');
 
-                if (result.error) {
-                    throw new Error(result.error);
-                }
+                eventSource.onmessage = function (event) {
+                    try {
+                        const progress = JSON.parse(event.data);
+                        const percentage = Math.round((progress.sent / progress.total) * 100);
 
-                // Mise à jour de la progression
-                const eventSource = new EventSource('http://localhost:3055/progress');
-                eventSource.onmessage = (event) => {
-                    const progress = JSON.parse(event.data);
-                    progressBar.style.width = `${progress.percentage}%`;
-                    progressText.textContent = `${progress.percentage}% - ${progress.current}/${progress.total} emails envoyés`;
+                        progressBar.style.width = `${percentage}%`;
+                        progressText.textContent = `${percentage}% (${progress.sent}/${progress.total})`;
+                        statusDiv.textContent = `Envoi à ${progress.currentEmail}...`;
 
-                    if (progress.percentage === 100) {
-                        eventSource.close();
-                        statusDiv.textContent = 'Envoi terminé avec succès!';
-                        statusDiv.classList.add('text-green-500');
+                        if (percentage === 100) {
+                            eventSource.close();
+                        }
+                    } catch (e) {
+                        console.error('Erreur lors du traitement de la progression:', e);
                     }
                 };
 
-                eventSource.onerror = () => {
+                // Gestion des erreurs de connexion SSE
+                eventSource.onerror = function () {
+                    console.error('Erreur de connexion au serveur SSE');
                     eventSource.close();
-                    throw new Error('Erreur de connexion au serveur');
                 };
 
+                // Envoi des données au serveur
+                const response = await fetch('http://localhost:3056/send-emails', {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.message || 'Erreur lors de la requête');
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    statusDiv.textContent = `Succès ! ${result.totalSent || 0} e-mails envoyés.`;
+                    statusDiv.className = 'text-green-600';
+                    document.getElementById('emailForm').reset();
+                    document.getElementById('emailCount').classList.add('hidden');
+                } else {
+                    throw new Error(result.message || 'Erreur lors de l\'envoi des e-mails');
+                }
             } catch (error) {
+                console.error('Erreur détaillée:', error);
+                let errorMessage = 'Une erreur est survenue';
+
+                if (error.message.includes('Failed to fetch')) {
+                    errorMessage = 'Impossible de se connecter au serveur. Vérifiez que le serveur est en cours d\'exécution.';
+                } else if (error.message.includes('Invalid login')) {
+                    errorMessage = 'Échec de l\'authentification. Vérifiez vos identifiants Gmail.';
+                } else if (error.message) {
+                    errorMessage = error.message;
+                }
+
+                statusDiv.textContent = `Erreur: ${errorMessage}`;
+                statusDiv.className = 'text-red-600';
+            } finally {
+                // Réactiver le bouton et masquer la barre de progression
+                sendButton.disabled = false;
+                sendButton.classList.remove('opacity-50', 'cursor-not-allowed');
                 progressContainer.classList.add('hidden');
-                statusDiv.textContent = error.message;
-                statusDiv.classList.add('text-red-500');
             }
         });
     </script>

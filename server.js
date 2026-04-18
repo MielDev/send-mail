@@ -9,7 +9,16 @@ const app = express();
 const upload = multer();
 const emailEmitter = new EventEmitter();
 
-app.use(cors());
+// Configuration CORS pour accepter toutes les origines
+app.use(cors({
+    origin: '*',  // Autoriser toutes les origines
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Content-Disposition']
+}));
+
+// Gestion des requêtes OPTIONS (pré-vol)
+app.options('*', cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -53,7 +62,7 @@ app.get('/send-emails-progress', (req, res) => {
 // Route principale pour l'envoi des emails
 app.post('/send-emails', upload.single('pdfFile'), async (req, res) => {
     try {
-        const { htmlTemplate, smtpHost, smtpPort, smtpUser, smtpPassword } = req.body;
+        const { htmlTemplate, emailSubject, smtpHost, smtpPort, smtpUser, smtpPassword } = req.body;
         const pdfBuffer = req.file.buffer;
 
         // Extraire les adresses email
@@ -89,10 +98,26 @@ app.post('/send-emails', upload.single('pdfFile'), async (req, res) => {
         for (const email of emailAddresses) {
             try {
                 await transporter.sendMail({
-                    from: smtpUser,
+                    from: `"${smtpUser.split('@')[0]}" <${smtpUser}>`,
                     to: email,
-                    subject: 'Rencontres torrides sur rencontre magique',
+                    subject: emailSubject || 'Sans objet',
                     html: htmlTemplate,
+                    priority: 'high',
+                    headers: {
+                        'X-Priority': '1',
+                        'X-MSMail-Priority': 'High',
+                        'Importance': 'High',
+                        'X-Mailer': 'Custom Mailer',
+                        'List-Unsubscribe': `<mailto:${smtpUser}?subject=unsubscribe>`,
+                        'Precedence': 'bulk',
+                        'X-Auto-Response-Suppress': 'OOF, AutoReply'
+                    },
+                    list: {
+                        unsubscribe: {
+                            url: `mailto:${smtpUser}?subject=unsubscribe`,
+                            comment: 'Se désinscrire'
+                        }
+                    }
                 });
 
                 emailsSent++;
@@ -140,7 +165,7 @@ app.use((err, req, res, next) => {
     });
 });
 
-const PORT = 3000;
+const PORT = 3056;
 app.listen(PORT, () => {
     console.log(`Serveur lancé sur le port ${PORT}`);
     console.log(`Endpoints disponibles :`);
